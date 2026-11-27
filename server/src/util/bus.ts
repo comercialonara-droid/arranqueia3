@@ -9,6 +9,8 @@ export type BusEvent =
   | { type: "contact"; contactId: number }
   | { type: "typing"; contactId: number; on: boolean }
   | { type: "lead"; contactId: number }
-  | { type: "appointment"; contactId: number; appointmentId: number };
+  | { type: "appointment"; contactId: number; appointmentId: number }
+  | { type: "fila"; storeId: number }
+  | { type: "loja"; storeId: number; area: string };
 
 export const publish = (e: BusEvent) => bus.emit("event", e);

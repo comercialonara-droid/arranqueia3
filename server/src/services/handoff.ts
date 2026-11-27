@@ -7,6 +7,8 @@ import { publish } from "../util/bus.js";
 import { log } from "../util/log.js";
 import { wa } from "../whatsapp/client.js";
 import { sendConversion } from "./capi.js";
+import { fila } from "../loja/fila.js";
+import { getConfig } from "../loja/config.js";
 
 export type HandoffReason =
   | "simulacao_pronta"
@@ -93,7 +95,15 @@ export function sellerAlert(contact: Contact, motivo: HandoffReason, resumo: str
  */
 export async function handoff(contact: Contact, motivo: HandoffReason, resumo: string, urgente: boolean) {
   const s = getSettings(contact.store_id);
-  const seller = pickSeller(contact);
+  // fila da vez: a IA qualificou, o lead vai para o próximo vendedor disponível (com prazo para assumir)
+  const filaCfg = getConfig(contact.store_id, "fila");
+  let seller: User | null;
+  let atribuicaoId: number | null = null;
+  if (filaCfg.ativa) {
+    const r = fila.atribuir(contact.store_id, contact.id, "ia", motivo, resumo);
+    seller = r.vendedor;
+    atribuicaoId = r.atribuicao.id;
+  } else seller = pickSeller(contact);
   const until = new Date(Date.now() + s.handoff.pausar_ia_horas * 3600_000).toISOString();
 
   contacts.update(contact.id, { bot_paused_until: until, paused_reason: `handoff:${motivo}` });
@@ -120,12 +130,15 @@ export async function handoff(contact: Contact, motivo: HandoffReason, resumo: s
           resumo.slice(0, 500),
         ]);
       } else {
-        await wa.text(creds, seller.whatsapp, sellerAlert(contacts.get(contact.id)!, motivo, resumo, urgente));
+        let texto = sellerAlert(contacts.get(contact.id)!, motivo, resumo, urgente);
+        if (atribuicaoId)
+          texto += `\n\n⏱ Você é o vendedor da vez: assuma em até ${filaCfg.prazo_aceite_min} min ou o lead passa para o próximo.\nAssumir: ${config.publicUrl}/painel/fila?assumir=${atribuicaoId}`;
+        await wa.text(creds, seller.whatsapp, texto);
       }
       notificado = true;
     } catch (e) {
       log.warn("não consegui avisar o vendedor", { seller: seller.id, err: (e as Error).message });
     }
   }
-  return { vendedor: seller?.nome ?? null, notificado, ia_pausada_ate: until };
+  return { vendedor: seller?.nome ?? null, notificado, ia_pausada_ate: until, fila: atribuicaoId };
 }

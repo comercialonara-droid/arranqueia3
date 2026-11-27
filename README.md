@@ -10,6 +10,30 @@ Marca e manual de identidade: [docs/marca](docs/marca/README.md).
 
 ---
 
+## Novidades da versão 6: gestão completa da loja
+
+O sistema agora faz o que um sistema de loja de veículos faz (no modelo do AutoCerto), com a IA de atendimento dentro:
+
+- **Fila de atendimento:** a IA qualifica e entrega o lead ao vendedor da vez, com prazo para assumir e repasse automático.
+- **Vendas e contratos:** a venda baixa o estoque, lança receita e comissão, põe a troca no estoque e gera o contrato.
+- **NF-e:** notas de saída e de entrada do veículo pela Focus NFe, com DANFE e XML. Sem token configurado, roda em modo demonstração.
+- **Financeiro:** contas a pagar e a receber, fluxo de caixa, DRE, lucro por carro e conciliação por arquivo .ofx.
+- **Avaliação de usados:** checklist, fotos, FIPE, valor sugerido e assinatura do cliente.
+- **Painel do estoque:** dias no pátio e preço contra a FIPE, mais feeds para os portais e para o catálogo da Meta.
+- **Site automático da loja:** padrão Salles Car, ligado ao estoque, com domínio próprio; o formulário do site cai na fila.
+
+Detalhes, como ligar a NF-e de verdade e o que ainda falta: [docs/novidades-v6.md](docs/novidades-v6.md).
+
+## Novidades da versão 5: consultoria
+
+A ArranqueIA passou a ser **consultoria + IA para lojas de veículos**, com o método criado por Fabrício, fundador da FA Veículos.
+
+- **Tela Consultoria** (consultor e dono): diagnóstico das cinco frentes (atendimento, vendas, operação, marketing e gestão) com nota de 0 a 100, plano de ação gerado a partir das respostas (responsável, prazo, prioridade e status) e linha do tempo dos encontros. Guia: `docs/guia-consultoria.md`.
+- **Visão geral** com a faixa da consultoria (nota, plano e próximo encontro).
+- **Menu em três grupos**: Consultoria, Atendimento com IA e Loja. O administrador aparece como "Consultor ArranqueIA".
+- API nova em `/api/consultoria` (tabelas `consult_diagnosticos`, `consult_acoes` e `consult_encontros`, criadas sozinhas na primeira vez que o servidor sobe). Testes em `server/test/consultoria.test.ts`.
+- Manual de marca atualizado (`docs/marca`): arquitetura marca + fundador, ambiente pátio à noite e as cores das cinco frentes.
+
 ## Novidades da versão 3: marketing com IA
 
 - **Questionário da loja** (região, cliente, ticket, margem, meta, oferta, verba, canais, conteúdo, equipe), que a IA lê antes de criar qualquer campanha.

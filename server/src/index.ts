@@ -9,6 +9,12 @@ import { log } from "./util/log.js";
 import { registerWebhook } from "./whatsapp/webhook.js";
 import { registerAdmin } from "./api/admin.js";
 import { registerMarketing } from "./api/marketing.js";
+import { registerConsultoria } from "./api/consultoria.js";
+import "./loja/schema.js";
+import { registerLoja } from "./loja/api.js";
+import { registerSite, rewriteForDomain } from "./site/routes.js";
+import { filaTick } from "./loja/fila.js";
+import { notasTick } from "./loja/nfe.js";
 import { registerMedia } from "./api/media.js";
 import { startScheduler } from "./services/followups.js";
 import { db } from "./db/index.js";
@@ -20,7 +26,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const webDist = [path.resolve(here, "../web/dist"), path.resolve(here, "../../web/dist")].find((p) => fs.existsSync(path.join(p, "index.html")));
 
 export async function buildApp() {
-  const app = Fastify({ logger: false, bodyLimit: 25 * 1024 * 1024, trustProxy: true });
+  const app = Fastify({ logger: false, bodyLimit: 25 * 1024 * 1024, trustProxy: true, rewriteUrl: (req) => rewriteForDomain(req as any) });
 
   // guarda o corpo bruto para validar a assinatura do webhook
   app.addContentTypeParser("application/json", { parseAs: "buffer" }, (req, body, done) => {
@@ -49,6 +55,9 @@ export async function buildApp() {
   registerWebhook(app);
   registerAdmin(app);
   registerMarketing(app);
+  registerConsultoria(app);
+  registerLoja(app);
+  registerSite(app);
 
   if (webDist) {
     const sendIndex = (reply: any) =>
@@ -80,6 +89,9 @@ if (isMain) {
   const app = await buildApp();
   await app.listen({ port: config.port, host: "0.0.0.0" });
   startScheduler();
+  // fila: repassa quem perdeu o prazo; notas: consulta as que estão processando na SEFAZ
+  setInterval(() => void filaTick().catch((e) => log.error("erro na fila", { err: e })), 30_000).unref();
+  setInterval(() => void notasTick().catch((e) => log.error("erro nas notas", { err: e })), 60_000).unref();
   log.info("Arranque no ar", {
     porta: config.port,
     painel: `${config.publicUrl}/painel/`,

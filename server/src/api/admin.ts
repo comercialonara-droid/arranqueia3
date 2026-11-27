@@ -38,6 +38,7 @@ import { availableSlots } from "../services/schedule.js";
 import { transcriptionEnabled } from "../services/transcription.js";
 import { toVoiceNote } from "../services/audio.js";
 import { analyzeConversation } from "../agent/analysis.js";
+import { fila } from "../loja/fila.js";
 import { pickSeller } from "../services/handoff.js";
 
 const slug = (s: string) =>
@@ -191,6 +192,10 @@ export function registerAdmin(app: FastifyInstance) {
       reply.raw.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "X-Accel-Buffering": "no" });
       reply.raw.write("retry: 3000\n\n");
       const on = (e: BusEvent) => {
+        if (e.type === "fila" || e.type === "loja") {
+          if (e.storeId === storeId) reply.raw.write(`data: ${JSON.stringify(e)}\n\n`);
+          return;
+        }
         const c = contacts.get(e.contactId);
         if (!c || c.store_id !== storeId) return;
         if (seller != null && c.seller_id !== seller) return;
@@ -225,6 +230,7 @@ export function registerAdmin(app: FastifyInstance) {
         publish({ type: "contact", contactId: c.id });
       }
       if (!c.seller_id && userOf(req).role !== "admin") contacts.update(c.id, { seller_id: userOf(req).id });
+      if (userOf(req).role !== "admin") fila.aceitarPorResposta(c.id, userOf(req).id);
       const row = await deliver(contacts.get(c.id)!, { type: "text", body: b.data.texto }, "vendedor", { autor: userOf(req).nome });
       if (row.status === "failed") return reply.code(502).send({ erro: `O WhatsApp recusou a mensagem: ${(row.meta as any)?.erro ?? ""}` });
       return row;

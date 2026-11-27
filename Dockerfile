@@ -19,6 +19,8 @@ RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/web/dist ./web/dist
 COPY seed ./seed
+# fontes do site automático das lojas
+COPY server/assets ./server/assets
 # O banco fica em /app/data: monte um volume persistente nesse caminho (no Railway: Volumes)
 ENV DATA_DIR=/app/data
 EXPOSE 3000
