@@ -7,7 +7,9 @@ export type LiveEvent =
   | { type: "contact"; contactId: number }
   | { type: "typing"; contactId: number; on: boolean }
   | { type: "lead"; contactId: number }
-  | { type: "appointment"; contactId: number; appointmentId: number };
+  | { type: "appointment"; contactId: number; appointmentId: number }
+  | { type: "fila"; storeId: number }
+  | { type: "loja"; storeId: number; area: string };
 
 const listeners = new Set<(e: LiveEvent) => void>();
 export const onLive = (fn: (e: LiveEvent) => void) => {
@@ -35,9 +37,18 @@ export function useLiveUpdates(enabled: boolean, storeKey: number | null = null)
       const e = JSON.parse(m.data) as LiveEvent;
       listeners.forEach((fn) => fn(e));
       if (e.type === "typing") return;
+      if (e.type === "fila") {
+        invalidate(JSON.stringify(["fila"]));
+        return;
+      }
+      if (e.type === "loja") {
+        invalidate(JSON.stringify([e.area]));
+        return;
+      }
       invalidate(JSON.stringify(["conversas"]));
       invalidate(JSON.stringify(["conversa", e.contactId]));
       if (e.type === "lead" || e.type === "contact") {
+        invalidate(JSON.stringify(["fila"]));
         invalidate(JSON.stringify(["leads"]));
         invalidate(JSON.stringify(["simulacoes"]));
       }

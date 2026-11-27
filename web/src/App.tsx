@@ -8,6 +8,7 @@ import Login from "@/pages/Login";
 
 const Overview = lazy(() => import("@/pages/Overview"));
 const Marketing = lazy(() => import("@/pages/Marketing"));
+const Consultoria = lazy(() => import("@/pages/Consultoria"));
 const Campaign = lazy(() => import("@/pages/Campaign"));
 const MarketingQuestionnaire = lazy(() => import("@/pages/MarketingQuestionnaire"));
 const Conversations = lazy(() => import("@/pages/Conversations"));
@@ -21,6 +22,13 @@ const Team = lazy(() => import("@/pages/Team"));
 const Stores = lazy(() => import("@/pages/Stores"));
 const SettingsPage = lazy(() => import("@/pages/Settings"));
 const Account = lazy(() => import("@/pages/Account"));
+const Fila = lazy(() => import("@/pages/Fila"));
+const Vendas = lazy(() => import("@/pages/Vendas"));
+const Financeiro = lazy(() => import("@/pages/Financeiro"));
+const NotasFiscais = lazy(() => import("@/pages/NotasFiscais"));
+const Avaliacoes = lazy(() => import("@/pages/Avaliacoes"));
+const SiteLoja = lazy(() => import("@/pages/SiteLoja"));
+const EstoqueGestao = lazy(() => import("@/pages/EstoqueGestao"));
 
 export default function App() {
   const qc = useQueryClient();
@@ -72,6 +80,14 @@ export default function App() {
           <Route path="/estoque" element={<Inventory />} />
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/conta" element={<Account />} />
+          <Route path="/fila" element={<Fila />} />
+          <Route path="/vendas" element={<Vendas />} />
+          <Route path="/avaliacoes" element={<Avaliacoes />} />
+          {manager && <Route path="/estoque/painel" element={<EstoqueGestao />} />}
+          {manager && <Route path="/financeiro" element={<Financeiro />} />}
+          {manager && <Route path="/notas" element={<NotasFiscais />} />}
+          {manager && <Route path="/site" element={<SiteLoja />} />}
+          {manager && <Route path="/consultoria" element={<Consultoria />} />}
           {manager && <Route path="/marketing" element={<Marketing />} />}
           {manager && <Route path="/marketing/campanhas/:id" element={<Campaign />} />}
           {manager && <Route path="/marketing/questionario" element={<MarketingQuestionnaire />} />}

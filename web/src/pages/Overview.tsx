@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Area, AreaChart, Bar, CartesianGrid, Line, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BadgeCheck, CalendarCheck, ClipboardCheck, Flame, Hand, Megaphone, MessagesSquare, Timer, UsersRound } from "lucide-react";
+import { BadgeCheck, CalendarCheck, ClipboardCheck, Compass, Flame, Hand, Megaphone, MessagesSquare, Timer, UsersRound } from "lucide-react";
 import { get, STAGES, type AgendaItem, type ConversationListItem, type Stats } from "@/lib/api";
 import { ago, brl, contactName, dayLabel, num, time, tipoVisitaLabel } from "@/lib/format";
-import { PageHeader } from "@/components/app/Shell";
+import { PageHeader, useMe } from "@/components/app/Shell";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -32,6 +32,9 @@ const pausedReason = (r: string | null) => {
 export default function Overview() {
   const [dias, setDias] = useState(7);
   const stats = useQuery({ queryKey: ["stats", dias], queryFn: () => get<Stats>(`/api/stats?dias=${dias}`) });
+  const me = useMe();
+  const gestor = me?.usuario.role === "admin" || me?.usuario.role === "dono";
+  const cons = useQuery({ queryKey: ["consultoria"], queryFn: () => get<ConsultoriaResumo>("/api/consultoria"), enabled: gestor });
   const conversas = useQuery({ queryKey: ["conversas", "todas"], queryFn: () => get<ConversationListItem[]>("/api/conversas") });
   const agenda = useQuery({
     queryKey: ["agenda", "proximas"],
@@ -63,6 +66,8 @@ export default function Overview() {
           </Tabs>
         }
       />
+
+      {gestor && cons.data && <ConsultoriaStrip c={cons.data} />}
 
       {s ? <Kpis s={s} /> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}</div>}
 
@@ -414,5 +419,36 @@ function Kpis({ s }: { s: Stats }) {
         ))}
       </div>
     </>
+  );
+}
+
+interface ConsultoriaResumo {
+  atual: { titulo: string; notas: { geral: number | null } } | null;
+  resumo: { acoes: { total: number; feitas: number; atrasadas: number }; proximo_encontro: { data: string; titulo: string } | null };
+}
+
+/** Faixa da consultoria na visão geral: nota da loja, andamento do plano e próximo encontro. */
+function ConsultoriaStrip({ c }: { c: ConsultoriaResumo }) {
+  const nota = c.atual?.notas.geral ?? null;
+  const a = c.resumo.acoes;
+  const prox = c.resumo.proximo_encontro;
+  return (
+    <Link to="/consultoria" className="glow-card lit mb-4 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl px-5 py-4 transition-colors hover:border-white/20">
+      <span className="flex items-center gap-3">
+        <span className="icon-tile size-10"><Compass className="size-[18px]" /></span>
+        <span>
+          <span className="block text-sm text-muted-foreground">Consultoria</span>
+          <span className="block font-medium text-white">{c.atual ? "Método em andamento" : "Comece pelo diagnóstico da loja"}</span>
+        </span>
+      </span>
+      {c.atual && (
+        <>
+          <span><span className="block text-sm text-muted-foreground">Nota da loja</span><span className="num text-2xl font-semibold text-white">{nota ?? "–"}</span><span className="text-sm text-muted-foreground">/100</span></span>
+          <span><span className="block text-sm text-muted-foreground">Plano de ação</span><span className="num text-2xl font-semibold text-white">{a.feitas}/{a.total}</span>{a.atrasadas > 0 && <span className="ml-2 text-sm text-[#ffd860]">{a.atrasadas} atrasadas</span>}</span>
+        </>
+      )}
+      <span className="min-w-0 flex-1"><span className="block text-sm text-muted-foreground">Próximo encontro</span><span className="block truncate text-white">{prox ? `${new Date(prox.data).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · ${prox.titulo}` : "Nada marcado"}</span></span>
+      <span className="text-sm text-placa">Abrir consultoria</span>
+    </Link>
   );
 }

@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CarFront,
   ClipboardCheck,
+  Compass,
   Gauge,
   LogOut,
   Megaphone,
@@ -19,6 +20,13 @@ import {
   SquareKanban,
   UserRound,
   UsersRound,
+  ListOrdered,
+  HandCoins,
+  FileText,
+  Landmark,
+  Globe,
+  ClipboardList,
+  Warehouse,
 } from "lucide-react";
 import { currentStore, get, post, type ConversationListItem, type Me, type Role } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -26,22 +34,30 @@ import { Logo } from "./Logo";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; roles?: Role[] };
+type NavItem = { to: string; label: string; icon: typeof Gauge; end?: boolean; roles?: Role[]; group: string };
 const NAV: NavItem[] = [
-  { to: "/", label: "Visão geral", icon: Gauge, end: true },
-  { to: "/conversas", label: "Conversas", icon: MessagesSquare },
-  { to: "/simulacoes", label: "Simulações", icon: ClipboardCheck },
-  { to: "/leads", label: "Funil de leads", icon: SquareKanban },
-  { to: "/agenda", label: "Agenda", icon: CalendarDays },
-  { to: "/estoque", label: "Estoque", icon: CarFront },
-  { to: "/marketing", label: "Marketing", icon: Megaphone, roles: ["admin", "dono"] },
-  { to: "/simulador", label: "Testar a IA", icon: Smartphone, roles: ["admin", "dono"] },
-  { to: "/audios", label: "Áudios do vendedor", icon: AudioLines, roles: ["admin", "dono"] },
-  { to: "/equipe", label: "Equipe", icon: UsersRound, roles: ["admin", "dono"] },
-  { to: "/configuracoes", label: "Configurações", icon: Settings2, roles: ["admin", "dono"] },
-  { to: "/lojas", label: "Lojas", icon: Building2, roles: ["admin"] },
+  { to: "/", label: "Visão geral", icon: Gauge, end: true, group: "" },
+  { to: "/conversas", label: "Conversas", icon: MessagesSquare, group: "Atendimento com IA" },
+  { to: "/fila", label: "Fila de atendimento", icon: ListOrdered, group: "Atendimento com IA" },
+  { to: "/leads", label: "Funil de leads", icon: SquareKanban, group: "Atendimento com IA" },
+  { to: "/simulacoes", label: "Simulações", icon: ClipboardCheck, group: "Atendimento com IA" },
+  { to: "/agenda", label: "Agenda", icon: CalendarDays, group: "Atendimento com IA" },
+  { to: "/simulador", label: "Testar a IA", icon: Smartphone, roles: ["admin", "dono"], group: "Atendimento com IA" },
+  { to: "/audios", label: "Áudios do vendedor", icon: AudioLines, roles: ["admin", "dono"], group: "Atendimento com IA" },
+  { to: "/estoque", label: "Estoque", icon: CarFront, end: true, group: "Gestão da loja" },
+  { to: "/estoque/painel", label: "Painel e portais", icon: Warehouse, roles: ["admin", "dono"], group: "Gestão da loja" },
+  { to: "/avaliacoes", label: "Avaliação de usados", icon: ClipboardList, group: "Gestão da loja" },
+  { to: "/vendas", label: "Vendas e contratos", icon: HandCoins, group: "Gestão da loja" },
+  { to: "/notas", label: "Notas fiscais", icon: FileText, roles: ["admin", "dono"], group: "Gestão da loja" },
+  { to: "/financeiro", label: "Financeiro", icon: Landmark, roles: ["admin", "dono"], group: "Gestão da loja" },
+  { to: "/site", label: "Site da loja", icon: Globe, roles: ["admin", "dono"], group: "Gestão da loja" },
+  { to: "/consultoria", label: "Consultoria", icon: Compass, roles: ["admin", "dono"], group: "Consultoria" },
+  { to: "/marketing", label: "Marketing", icon: Megaphone, roles: ["admin", "dono"], group: "Consultoria" },
+  { to: "/equipe", label: "Equipe", icon: UsersRound, roles: ["admin", "dono"], group: "Configurar" },
+  { to: "/configuracoes", label: "Configurações", icon: Settings2, roles: ["admin", "dono"], group: "Configurar" },
+  { to: "/lojas", label: "Lojas atendidas", icon: Building2, roles: ["admin"], group: "Configurar" },
 ];
-const roleLabel: Record<Role, string> = { admin: "Administrador", dono: "Dono da loja", vendedor: "Vendedor" };
+const roleLabel: Record<Role, string> = { admin: "Consultor ArranqueIA", dono: "Dono da loja", vendedor: "Vendedor" };
 
 async function logout() {
   await post("/api/logout");
@@ -62,6 +78,8 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   }).data?.length ?? 0;
   const loc = useLocation();
   const fullBleed = loc.pathname.startsWith("/conversas");
+  const mobileMain = ["/", "/conversas", "/fila", "/leads", "/estoque"].map((to) => nav.find((n) => n.to === to)).filter((n): n is NavItem => !!n).slice(0, 4);
+  const mobileMore = nav.filter((n) => !mobileMain.includes(n));
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[252px_1fr]">
@@ -70,8 +88,10 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
           <Logo className="text-white" />
           <StoreSwitcher me={me} />
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2" aria-label="Principal">
-          {nav.map((n) => (
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-1" aria-label="Principal">
+          {nav.map((n, i) => (
+            <div key={n.to}>
+            {n.group && n.group !== nav[i - 1]?.group && <p className="px-3 pb-1.5 pt-4 text-[11.5px] font-semibold tracking-wide text-sidebar-foreground/45">{n.group}</p>}
             <NavLink
               key={n.to}
               to={n.to}
@@ -95,6 +115,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                 </>
               )}
             </NavLink>
+            </div>
           ))}
         </nav>
         <div className="m-3 rounded-2xl border border-sidebar-border bg-sidebar-accent/70 p-3 text-sm">
@@ -126,7 +147,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Principal">
-        {nav.slice(0, 4).map((n) => (
+        {mobileMain.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn("relative flex flex-col items-center gap-0.5 py-2 text-[12px] text-muted-foreground", isActive && "text-white")}>
             {({ isActive }) => (
               <>
@@ -144,7 +165,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
             Mais
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-56">
-            {[...nav.slice(4), { to: "/conta", label: "Minha conta", icon: UserRound } as NavItem].map((n) => (
+            {[...mobileMore, { to: "/conta", label: "Minha conta", icon: UserRound, group: "" } as NavItem].map((n) => (
               <DropdownMenuItem key={n.to} asChild>
                 <NavLink to={n.to} className="flex items-center gap-2">
                   <n.icon className="size-4" /> {n.label}
